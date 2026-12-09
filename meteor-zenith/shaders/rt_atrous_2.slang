@@ -20,28 +20,67 @@ RtAtrous2Out fsRtAtrous2(float4 pixelPos : SV_Position) {
     int2 rawPx = clamp(int2(pixelPos.xy), int2(0, 0), maxPx);
 
     half4 centerVal = rtGiStep1.Load(int3(rawPx, 0));
-    half3 centerSun = max(rtSunStep1.Load(int3(rawPx, 0)).rgb, half3(0.0h, 0.0h, 0.0h));
+    half4 centerSunFull = rtSunStep1.Load(int3(rawPx, 0));
+    half3 centerSun = max(centerSunFull.rgb, half3(0.0h, 0.0h, 0.0h));
+    half waterHint = saturate(centerSunFull.a);
+    bool hasWaterVoxels = ((uFrame.voxelOrigin.w & (2 | 8)) != 0);
     half4 centerGb = rtGbufCurr.Load(int3(rawPx, 0));
     half cZ = centerGb.x;
     if (cZ <= 0.005h || centerVal.a < -0.5h) {
+        if (hasWaterVoxels && waterHint < 0.5h) {
+            for (int wdy = -1; wdy <= 1; ++wdy) {
+                for (int wdx = -1; wdx <= 1; ++wdx) {
+                    if (wdx == 0 && wdy == 0) continue;
+                    int2 nPx = rawPx + int2(wdx * 2, wdy * 2);
+                    if (nPx.x < 0 || nPx.x > maxPx.x || nPx.y < 0 || nPx.y > maxPx.y) continue;
+                    waterHint = max(waterHint, saturate(rtSunStep1.Load(int3(nPx, 0)).a));
+                }
+            }
+        }
         o.gi = float4(centerVal);
-        o.sun = float4(float3(centerSun), 1.0f);
+        o.sun = float4(float3(centerSun), float(waterHint));
         return o;
     }
 
+    float2 invDim = 1.0f / float2(rawDim);
+    float2 cUv = (float2(rawPx) + 0.5f) * invDim;
+    float4 c0 = mul(uFrame.invProj, float4(1.0f, 0.0f, 0.0f, 0.0f));
+    float4 c1 = mul(uFrame.invProj, float4(0.0f, 1.0f, 0.0f, 0.0f));
+    float4 vh0 = mul(uFrame.invProj, float4(cUv.x * 2.0f - 1.0f, cUv.y * 2.0f - 1.0f, 0.5f, 1.0f));
+    float4 vhX = vh0 + c0 * (invDim.x * 2.0f);
+    float4 vhY = vh0 + c1 * (invDim.y * 2.0f);
+    float3 rayC = vh0.xyz / max(-vh0.z, 1e-5f);
+    float3 rayDx = vhX.xyz / max(-vhX.z, 1e-5f) - rayC;
+    float3 rayDy = vhY.xyz / max(-vhY.z, 1e-5f) - rayC;
+    float3 cViewPos = rayC * float(cZ);
+    float3 cViewN = mul(uFrame.viewRot, float4(float3(centerGb.yzw), 0.0f)).xyz;
+
     half3 cN = centerGb.yzw;
-    half zTol = (cN.y > 0.85h) ? max(0.16h + cZ * 0.040h, 0.16h) : max(0.090h + cZ * 0.022h, 0.090h);
-    half invZTol = 1.0h / zTol;
-    half maxDz = zTol * 2.2h;
+    float planeTol = max(0.080f + float(cZ) * 0.014f, 0.080f);
+    float invPlaneTol2 = 1.0f / (planeTol * planeTol);
+    half maxDz = half(max(float(cZ) * 0.38f, 1.60f));
 
-    half4 accum = centerVal * 0.55h;
+    half3 giAccum = centerVal.rgb * 0.50h;
+    half visAccum = centerVal.a * 0.55h;
     half3 sunAccum = centerSun * 0.55h;
-    half wSum = 0.55h;
+    half giWSum = 0.50h;
+    half visWSum = 0.55h;
+    float cLum = dot(float3(centerVal.rgb), float3(0.2126f, 0.7152f, 0.0722f));
+    float cSunLum = dot(float3(centerSun), float3(0.2126f, 0.7152f, 0.0722f));
 
+    bool needSunColor = (uFrame.dimensionId != -1);
     for (int dy = -1; dy <= 1; ++dy) {
         for (int dx = -1; dx <= 1; ++dx) {
             if (dx == 0 && dy == 0) continue;
-            int2 nPx = clamp(rawPx + int2(dx * 3, dy * 3), int2(0, 0), maxPx);
+            int2 nPx = rawPx + int2(dx * 2, dy * 2);
+            if (nPx.x < 0 || nPx.x > maxPx.x || nPx.y < 0 || nPx.y > maxPx.y) continue;
+            half4 sSunFull = half4(0.0h);
+            bool sunLoaded = false;
+            if (hasWaterVoxels && waterHint < 0.5h) {
+                sSunFull = rtSunStep1.Load(int3(nPx, 0));
+                sunLoaded = true;
+                waterHint = max(waterHint, saturate(sSunFull.a));
+            }
             half4 sGb = rtGbufCurr.Load(int3(nPx, 0));
             half sZ = sGb.x;
             if (sZ <= 0.005h) continue;
@@ -52,18 +91,36 @@ RtAtrous2Out fsRtAtrous2(float4 pixelPos : SV_Position) {
             half4 sVal = rtGiStep1.Load(int3(nPx, 0));
             if (sVal.a < -0.5h) continue;
 
-            half zNorm = min(dz * invZTol, 4.0h);
+            float3 sViewPos = (rayC + rayDx * float(nPx.x - rawPx.x) + rayDy * float(nPx.y - rawPx.y)) * float(sZ);
+            float planeDist = abs(dot(sViewPos - cViewPos, cViewN));
+            half px = half(min((planeDist * planeDist) * invPlaneTol2, 60.0f));
+            half planeW = half(1.0h) / (half(1.0h) + px + half(0.5h) * px * px);
             half n2 = nDot * nDot;
-            half spatialW = (dx == 0 || dy == 0) ? 0.85h : 0.60h;
-            half w = spatialW * exp(-(zNorm * zNorm)) * (n2 * n2);
-            accum += sVal * w;
-            sunAccum += max(rtSunStep1.Load(int3(nPx, 0)).rgb, half3(0.0h, 0.0h, 0.0h)) * w;
-            wSum += w;
+            half baseW = planeW * (n2 * n2);
+
+            float sLum = dot(float3(sVal.rgb), float3(0.2126f, 0.7152f, 0.0722f));
+            half lx = half(min(abs(sLum - cLum) / (0.34f + cLum * 0.55f), 60.0f));
+            half lumaStop = half(1.0h) / (half(1.0h) + lx + half(0.5h) * lx * lx);
+            half giW = ((dx == 0 || dy == 0) ? 0.88h : 0.62h) * baseW * lumaStop;
+            giAccum += sVal.rgb * giW;
+            giWSum += giW;
+
+            if (needSunColor) {
+                half3 sSun = max(sunLoaded ? sSunFull.rgb : rtSunStep1.Load(int3(nPx, 0)).rgb, half3(0.0h, 0.0h, 0.0h));
+                float sSunLum = dot(float3(sSun), float3(0.2126f, 0.7152f, 0.0722f));
+                half sx = half(min(abs(sSunLum - cSunLum) * 1.75f, 60.0f));
+                half sunStop = half(1.0h) / (half(1.0h) + sx + half(0.5h) * sx * sx);
+                half visW = ((dx == 0 || dy == 0) ? 0.55h : 0.35h) * baseW * sunStop;
+                visAccum += sVal.a * visW;
+                sunAccum += sSun * visW;
+                visWSum += visW;
+            }
         }
     }
 
-    half invW = 1.0h / max(wSum, 1e-4h);
-    o.gi = float4(accum * invW);
-    o.sun = float4(max(float3(sunAccum * invW), float3(0.0f)), 1.0f);
+    half invGiW = 1.0h / max(giWSum, 1e-4h);
+    half invVisW = 1.0h / max(visWSum, 1e-4h);
+    o.gi = float4(float3(giAccum * invGiW), needSunColor ? float(visAccum * invVisW) : 0.0f);
+    o.sun = float4(needSunColor ? max(float3(sunAccum * invVisW), float3(0.0f)) : float3(0.0f), float(waterHint));
     return o;
 }

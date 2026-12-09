@@ -98,21 +98,21 @@ float3 evalLunarCubeSurface(VoxelCubeHit hit) {
     float craterTex = saturate(smoothstep(0.28f, 0.72f, maria) * 0.55f + smoothstep(0.25f, 0.75f, regolith) * 0.25f + grain * 0.22f);
 
     float3 keyL = normalize(float3(0.45f, 0.88f, -0.35f));
-    float faceShade = clamp(0.40f + 0.60f * max(dot(hit.faceN, keyL), 0.0f), 0.38f, 1.00f);
-    float3 craterCol = float3(0.42f, 0.60f, 0.96f);
-    float3 ridgeCol = float3(1.85f, 2.15f, 2.75f);
+    float faceShade = clamp(0.45f + 0.55f * max(dot(hit.faceN, keyL), 0.0f), 0.42f, 1.00f);
+    float3 craterCol = float3(1.45f, 1.65f, 2.15f);
+    float3 ridgeCol = float3(4.60f, 4.95f, 5.60f);
     return lerp(craterCol, ridgeCol, craterTex) * faceShade;
 }
 
 float3 evalSolarCubeSurface(VoxelCubeHit hit, float sunChord, float sunAngSize, MeteorEnvFactors env) {
     float3 keyL = normalize(float3(0.40f, 0.90f, -0.30f));
     float nd = max(dot(hit.faceN, keyL), 0.0f);
-    float faceW = 0.28f + 0.72f * nd;
+    float faceW = 0.35f + 0.65f * nd;
     float coreGlow = 1.0f - smoothstep(0.0f, sunAngSize * 0.85f, sunChord);
 
-    float3 litCol = lerp(float3(4.0f, 3.35f, 2.25f), float3(6.0f, 2.85f, 0.85f), env.sunsetFactor);
-    float3 shadeCol = lerp(float3(2.05f, 1.40f, 0.56f), float3(3.2f, 0.94f, 0.16f), env.sunsetFactor);
-    return lerp(shadeCol, litCol, faceW) + litCol * (coreGlow * 0.22f);
+    float3 litCol = lerp(float3(14.5f, 13.0f, 10.5f), float3(18.0f, 11.5f, 5.2f), env.sunsetFactor);
+    float3 shadeCol = lerp(float3(9.5f, 8.0f, 5.6f), float3(12.0f, 6.2f, 2.2f), env.sunsetFactor);
+    return lerp(shadeCol, litCol, faceW) + litCol * (coreGlow * 0.45f);
 }
 
 float sharpStarLayer(float3 dir, float scale, float densityPow) {
@@ -160,28 +160,28 @@ float3 evalMilkyWay(float3 d, float timeSec) {
     float cloudFine = fbm3D(wd * 10.5f + float3(5.4f, 1.9f + timeSec * 0.0002f, 8.2f));
     float wispDetail = smoothstep(0.32f, 0.78f, cloudFine);
     // Wispy filamentous Great Rift dust lanes carved down the galactic spine
-    float rift = smoothstep(0.45f, 0.72f, cloudFine) * (0.55f + 0.45f * cloudLarge) * exp(-gLat2 * 85.0f);
-    float dustCut = 1.0f - rift * 0.76f;
+    float rift = smoothstep(0.42f, 0.70f, cloudFine) * (0.55f + 0.45f * cloudLarge) * exp(-gLat2 * 92.0f);
+    float dustCut = 1.0f - rift * 0.86f;
 
     float3 gCoreDir = normalize(float3(-0.62f, 0.48f, 0.62f));
     float coreBulge = pow(saturate(dot(d, gCoreDir) * 0.5f + 0.5f), 4.0f) * coreBand;
 
-    // Natural astrophotography deep-space tones (zero neon turquoise blotches)
-    float3 deepIndigo = float3(0.009f, 0.017f, 0.046f);
-    float3 starCloud = float3(0.050f, 0.066f, 0.122f);
-    float3 paleNebula = float3(0.044f, 0.086f, 0.132f);
-    float3 warmDust = float3(0.115f, 0.072f, 0.044f);
+    // Deep sapphire/indigo astrophotography filaments (crisp high contrast, never pale grey smear)
+    float3 deepIndigo = float3(0.005f, 0.011f, 0.036f);
+    float3 starCloud = float3(0.026f, 0.044f, 0.108f);
+    float3 paleNebula = float3(0.022f, 0.068f, 0.145f);
+    float3 warmDust = float3(0.085f, 0.056f, 0.042f);
 
-    float nebKnot = smoothstep(0.52f, 0.84f, cloudFine) * cloudLarge * coreBand;
-    float3 mw = deepIndigo * outerBand * (0.45f + 0.55f * cloudLarge)
-              + starCloud * coreBand * (0.28f + 0.48f * cloudLarge + 0.34f * wispDetail)
-              + paleNebula * nebKnot * 0.50f
-              + warmDust * coreBulge * (0.40f + 0.60f * cloudLarge) * 0.65f;
-    mw *= dustCut;
+    float nebKnot = smoothstep(0.54f, 0.86f, cloudFine) * cloudLarge * coreBand;
+    float3 mw = deepIndigo * outerBand * (0.40f + 0.60f * cloudLarge)
+              + starCloud * coreBand * (0.24f + 0.48f * cloudLarge + 0.38f * wispDetail)
+              + paleNebula * nebKnot * 0.62f
+              + warmDust * coreBulge * (0.35f + 0.65f * cloudLarge) * 0.58f;
+    mw *= dustCut * 0.52f;
 
-    float microStars = sharpStarLayer(d, 235.0f, 0.885f) * outerBand * (1.0f - rift * 0.70f);
-    float3 msTint = lerp(float3(0.68f, 0.78f, 1.05f), float3(1.05f, 0.86f, 0.66f), coreBulge);
-    mw += msTint * microStars * 0.64f;
+    float microStars = sharpStarLayer(d, 240.0f, 0.880f) * outerBand * (1.0f - rift * 0.72f);
+    float3 msTint = lerp(float3(0.68f, 0.82f, 1.12f), float3(1.08f, 0.88f, 0.68f), coreBulge);
+    mw += msTint * microStars * 0.42f;
     return mw;
 }
 
@@ -222,7 +222,7 @@ float3 evalAuroraBorealis(float3 d, float timeSec, float dither) {
         float vProfile = smoothstep(0.0f, 0.15f, fh) * exp(-max(fh - 0.15f, 0.0f) * 2.20f);
         aurSum += sliceCol * (ribbon * striation * vProfile);
     }
-    return (aurSum * (1.0f / 6.0f)) * regionFade * 0.90f;
+    return (aurSum * (1.0f / 6.0f)) * regionFade * 0.26f;
 }
 
 float3 evalShootingStars(float3 d, float timeSec) {
@@ -270,17 +270,26 @@ float3 evalShootingStars(float3 d, float timeSec) {
 // Analytic C-infinity smooth solar Mie forward-scattering aureole (evaluated at 1.0x — zero LUT quantization rings!)
 float3 evalOverworldSolarMieGlow(float cosSun, MeteorEnvFactors env) {
     float uSun = max(1.0f - cosSun, 0.0f);
-    float broad = 0.078f / (1.0f + uSun * 10.0f);
-    float aureole = 0.19f / pow(1.0f + uSun * 55.0f, 1.5f);
-    float corona = 0.28f * exp(-uSun * 380.0f);
-    float3 mieCol = lerp(float3(1.02f, 0.88f, 0.68f), float3(2.15f, 0.80f, 0.22f), env.sunsetFactor);
-    return mieCol * (broad + aureole + corona);
+    float innerCorona = 16.50f * exp(-uSun * 900.0f) + 4.40f * exp(-uSun * 190.0f);
+    float aureole = 0.86f / pow(1.0f + uSun * 42.0f, 1.50f);
+    float broad = 0.16f / (1.0f + uSun * 8.5f);
+    float warmT = saturate(env.sunsetFactor + env.goldenFactor * 0.65f);
+    float3 coreCol = lerp(float3(1.30f, 1.18f, 0.96f), float3(1.78f, 1.18f, 0.56f), warmT);
+    float3 aurCol = lerp(float3(1.12f, 1.00f, 0.84f), float3(2.25f, 1.02f, 0.36f), warmT);
+    aurCol = lerp(aurCol, float3(2.65f, 1.04f, 0.28f), env.sunsetFactor);
+    float3 broadCol = lerp(float3(0.98f, 0.92f, 0.84f), float3(1.80f, 0.84f, 0.34f), warmT);
+    return coreCol * innerCorona + aurCol * aureole + broadCol * broad;
 }
 
-float3 evalOverworldLunarHalo(float cosMoon) {
+float3 evalOverworldLunarHalo(float cosMoon, MeteorEnvFactors env) {
     float uMoon = max(1.0f - cosMoon, 0.0f);
-    float glow = 0.09f / pow(1.0f + uMoon * 40.0f, 1.5f) + 0.105f * exp(-uMoon * 240.0f);
-    return float3(0.30f, 0.44f, 0.78f) * glow;
+    float innerGlow = 1.65f * exp(-uMoon * 920.0f) + 0.42f * exp(-uMoon * 220.0f);
+    float aureole = 0.14f / pow(1.0f + uMoon * 38.0f, 1.55f);
+    float broad = 0.028f / (1.0f + uMoon * 10.0f);
+    float moonScale = 0.55f + 0.45f * env.moonFullness;
+    float3 coreCol = float3(0.92f, 0.97f, 1.12f);
+    float3 haloCol = float3(0.42f, 0.56f, 0.84f);
+    return (coreCol * innerGlow + haloCol * (aureole + broad)) * moonScale;
 }
 
 float3 evalOverworldSkyBase(float3 dir, MetalityFrame f, MeteorEnvFactors env, bool includeDiscs) {
@@ -291,45 +300,71 @@ float3 evalOverworldSkyBase(float3 dir, MetalityFrame f, MeteorEnvFactors env, b
     float cosSun = dot(d, sunDir);
     float cosMoon = dot(d, moonDir);
 
-    // Day sky gradient (rich azure zenith -> cerulean -> soft horizon, comfortable non-glaring brightness)
-    float3 dayZenith = float3(0.016f, 0.115f, 0.68f);
-    float3 dayMid = float3(0.068f, 0.31f, 0.79f);
-    float3 dayHorizon = float3(0.29f, 0.56f, 0.82f);
-    float3 dayCol = lerp(dayHorizon, dayMid, pow(yPos, 0.45f));
+    // Day sky gradient (crisp azure zenith -> clean sky blue mid -> luminous pastel horizon)
+    float3 dayZenith = float3(0.060f, 0.21f, 0.66f);
+    float3 dayMid = float3(0.24f, 0.46f, 0.82f);
+    float3 dayHorizon = float3(0.84f, 0.87f, 0.95f);
+    float dayAzGlow = pow(max(cosSun, 0.0f), 2.4f) * smoothstep(0.42f, 0.0f, yPos);
+    float3 dayCol = lerp(dayHorizon + float3(0.22f, 0.16f, 0.13f) * (0.22f + 0.78f * dayAzGlow), dayMid, pow(yPos, 0.46f));
     dayCol = lerp(dayCol, dayZenith, smoothstep(0.16f, 0.85f, yPos));
 
-    // Sunset / Sunrise gradient (azimuth glow fades to 0 well below zenith so zenith pole is 100% symmetric)
-    float3 setZenith = float3(0.095f, 0.070f, 0.31f);
-    float3 setMid = float3(0.58f, 0.19f, 0.42f);
-    float3 setHorizon = float3(1.38f, 0.52f, 0.14f);
-    float sunAzimuthGlow = pow(max(cosSun, 0.0f), 3.0f) * smoothstep(0.45f, 0.0f, yPos);
-    float3 setCol = lerp(setHorizon + float3(0.44f, 0.16f, 0.03f) * sunAzimuthGlow, setMid, smoothstep(0.0f, 0.30f, yPos));
+    // Golden-hour afternoon / morning sky gradient (moody slate-cerulean zenith -> dusty rose-lavender mid -> apricot horizon)
+    float3 goldZenith = float3(0.068f, 0.115f, 0.34f);
+    float3 goldMid = float3(0.38f, 0.30f, 0.45f);
+    float3 goldHorizon = float3(1.24f, 0.64f, 0.30f);
+    float goldAzimuthGlow = pow(max(cosSun, 0.0f), 2.5f) * smoothstep(0.48f, 0.0f, yPos);
+    float3 goldCol = lerp(goldHorizon + float3(0.42f, 0.20f, 0.05f) * goldAzimuthGlow, goldMid, pow(yPos, 0.50f));
+    goldCol = lerp(goldCol, goldZenith, smoothstep(0.18f, 0.84f, yPos));
+
+    // Sunset / Sunrise gradient (dusky indigo zenith -> dusty rose-lavender mid -> rich glowing amber-gold horizon)
+    float3 setZenith = float3(0.052f, 0.044f, 0.155f);
+    float3 setMid = float3(0.46f, 0.22f, 0.30f);
+    float3 setHorizon = float3(1.58f, 0.64f, 0.22f);
+    float sunAzimuthGlow = pow(max(cosSun, 0.0f), 2.8f) * smoothstep(0.48f, 0.0f, yPos);
+    float3 setCol = lerp(setHorizon + float3(0.95f, 0.36f, 0.06f) * sunAzimuthGlow, setMid, smoothstep(0.0f, 0.32f, yPos));
     setCol = lerp(setCol, setZenith, smoothstep(0.18f, 0.82f, yPos));
 
-    // Deep velvet night sky gradient with subtle dusky horizon glow
-    float3 nightZenith = float3(0.002f, 0.0045f, 0.014f);
-    float3 nightMid = float3(0.006f, 0.013f, 0.036f);
-    float3 nightHorizon = float3(0.026f, 0.020f, 0.038f);
+    // Blue-hour twilight transition gradient
+    float3 twiZenith = float3(0.012f, 0.020f, 0.068f);
+    float3 twiMid = float3(0.09f, 0.08f, 0.20f);
+    float3 twiHorizon = float3(0.40f, 0.21f, 0.28f);
+    float3 twiCol = lerp(twiHorizon, twiMid, smoothstep(0.0f, 0.28f, yPos));
+    twiCol = lerp(twiCol, twiZenith, smoothstep(0.18f, 0.82f, yPos));
+
+    // Calm deep night sky gradient matching misty dark pine horizon
+    float3 nightZenith = float3(0.0012f, 0.0024f, 0.0072f);
+    float3 nightMid = float3(0.0042f, 0.0076f, 0.0175f);
+    float3 nightHorizon = float3(0.016f, 0.024f, 0.042f);
     float3 nightCol = lerp(nightHorizon, nightMid, smoothstep(0.0f, 0.24f, yPos));
     nightCol = lerp(nightCol, nightZenith, smoothstep(0.20f, 0.82f, yPos));
 
-    float baseW = env.dayFactor + env.sunsetFactor + env.nightFactor + 1e-4f;
-    float3 sky = (dayCol * env.dayFactor + setCol * env.sunsetFactor * 1.10f + nightCol * env.nightFactor) / baseW;
+    float wDay = env.dayFactor;
+    float wGold = env.goldenFactor;
+    float wSet = env.sunsetFactor * 1.10f;
+    float wTwi = env.twilightFactor * 0.72f;
+    float wNight = env.nightFactor;
+    float baseW = wDay + wGold + wSet + wTwi + wNight + 1e-4f;
+    float3 sky = (dayCol * wDay + goldCol * wGold + setCol * wSet + twiCol * wTwi + nightCol * wNight) / baseW;
     sky += srgbToLinear(f.sunriseColor.rgb) * f.sunriseColor.a * env.sunsetFactor * 0.28f * exp(-yPos * 4.5f);
 
-    // Rain / storm atmosphere (deep dark storm sky at night so rain puddles contrast glowing lamps cleanly)
-    float3 rainSky = lerp(float3(0.15f, 0.18f, 0.23f), float3(0.075f, 0.095f, 0.13f), pow(yPos, 0.6f))
+    // Rain / storm atmosphere (respects twilight/sunset hue & thundershower darkening)
+    float3 rainSky = lerp(float3(0.16f, 0.19f, 0.24f), float3(0.085f, 0.105f, 0.14f), pow(yPos, 0.6f))
                    * lerp(0.055f, 1.0f, 1.0f - env.nightFactor * 0.945f);
+    rainSky = lerp(rainSky, rainSky * float3(1.22f, 0.88f, 0.72f), env.sunsetFactor * 0.45f)
+            * lerp(1.0f, 0.68f, env.thunderFactor);
     sky = lerp(sky, rainSky, env.rainFactor * 0.86f);
 
     if (d.y < 0.0f) {
-        float downFade = exp(d.y * 5.0f);
-        float3 groundRefl = lerp(float3(0.11f, 0.15f, 0.22f), float3(0.22f, 0.14f, 0.17f), env.sunsetFactor);
-        sky = lerp(groundRefl * (1.0f - env.nightFactor * 0.85f), sky, downFade);
+        float downFade = exp(d.y * 2.4f);
+        float3 groundRefl = lerp(float3(0.18f, 0.24f, 0.34f), float3(0.46f, 0.27f, 0.26f), env.sunsetFactor);
+        sky = lerp(groundRefl * (1.0f - env.nightFactor * 0.88f), sky, downFade);
     }
 
     if (includeDiscs) {
-        float nightVis = saturate(max(env.nightFactor, f.skyColor.a * 0.9f)) * smoothstep(-0.02f, 0.20f, d.y) * (1.0f - env.rainFactor * 0.85f);
+        float clearElev = smoothstep(-0.02f, 0.20f, d.y) * (1.0f - env.rainFactor * 0.85f);
+        float nightVis = saturate(max(env.nightFactor, f.skyColor.a * 0.9f)) * clearElev;
+        float twiStarVis = smoothstep(0.22f, 0.65f, d.y) * env.sunsetFactor * 0.22f * clearElev;
+        float starVis = max(nightVis, twiStarVis);
         VoxelCubeHit moonHit;
         moonHit.hit = false;
         moonHit.edgeAlpha = 0.0f;
@@ -337,24 +372,25 @@ float3 evalOverworldSkyBase(float3 dir, MetalityFrame f, MeteorEnvFactors env, b
         moonHit.fuv = float2(0.5f, 0.5f);
         moonHit.faceId = 0;
         if ((nightVis > 0.01f || env.nightFactor > 0.001f) && cosMoon > 0.92f) {
-            moonHit = intersectTiltedVoxelCube(d, moonDir, 0.082f, 0.72f, 0.58f, 0.28f);
+            moonHit = intersectTiltedVoxelCube(d, moonDir, 0.058f, 0.72f, 0.58f, 0.28f);
         }
         float moonOcc = 1.0f - moonHit.edgeAlpha;
 
-        if (nightVis > 0.01f) {
+        if (starVis > 0.005f) {
             float skyDither = 0.5f;
             float3 milky = evalMilkyWay(d, f.timeSeconds);
             float3 aurora = evalAuroraBorealis(d, f.timeSeconds, skyDither);
             float3 meteors = evalShootingStars(d, f.timeSeconds);
 
-            float starsHero = sharpStarLayer(d, 72.0f, 0.928f) * 2.45f;
-            float starsMid = sharpStarLayer(d, 145.0f, 0.938f) * 1.35f;
-            float starsFine = sharpStarLayer(d, 260.0f, 0.955f) * 0.80f;
+            float starsHero = sharpStarLayer(d, 72.0f, 0.942f) * 2.15f;
+            float starsMid = sharpStarLayer(d, 145.0f, 0.952f) * 1.15f;
+            float starsFine = sharpStarLayer(d, 260.0f, 0.966f) * 0.68f;
             float starHue = hash13(floor(d * 72.0f));
             float3 starCol = lerp(float3(0.76f, 0.90f, 1.22f), float3(1.18f, 0.96f, 0.74f), smoothstep(0.45f, 0.92f, starHue));
             float twinkle = 0.80f + 0.20f * sin(f.timeSeconds * 2.2f + dot(floor(d * 72.0f), float3(12.3f, 45.6f, 78.9f)));
 
-            sky += (milky + aurora + meteors + starCol * (starsHero + starsMid + starsFine) * twinkle) * nightVis * moonOcc;
+            sky += (milky + aurora + meteors) * nightVis * moonOcc
+                 + (starCol * (starsHero + starsMid + starsFine) * twinkle) * starVis * moonOcc;
         }
 
         float horizonMask = smoothstep(-0.05f, 0.02f, d.y) * (1.0f - env.rainFactor * 0.90f);
@@ -364,17 +400,20 @@ float3 evalOverworldSkyBase(float3 dir, MetalityFrame f, MeteorEnvFactors env, b
         }
 
         if (sunVis > 0.001f && cosSun > 0.94f) {
-            float sunAngSize = 0.052f;
-            float sunChord = length(d - sunDir);
-            VoxelCubeHit sunHit = intersectTiltedVoxelCube(d, sunDir, sunAngSize, 0.65f, 0.54f, 0.24f);
-            if (sunHit.hit) {
-                float3 sunCubeCol = evalSolarCubeSurface(sunHit, sunChord, sunAngSize, env);
-                sky = lerp(sky, max(sky, sunCubeCol), sunHit.edgeAlpha * sunVis);
+            float sunDiscRad = lerp(0.048f, 0.064f, saturate(env.sunsetFactor + env.goldenFactor * 0.5f));
+            float sunDist = length(d - sunDir);
+            float discMask = 1.0f - smoothstep(sunDiscRad * 0.82f, sunDiscRad * 1.08f, sunDist);
+            if (discMask > 0.001f) {
+                float coreMask = 1.0f - smoothstep(0.0f, sunDiscRad * 0.72f, sunDist);
+                float3 sunDiscCol = lerp(float3(34.0f, 30.0f, 22.0f), float3(46.0f, 26.0f, 9.5f), saturate(env.sunsetFactor + env.goldenFactor * 0.45f));
+                sunDiscCol += float3(18.0f, 15.0f, 9.0f) * coreMask;
+                float rainCubeFade = 1.0f - smoothstep(0.25f, 0.75f, env.rainFactor);
+                sky = lerp(sky, max(sky, sunDiscCol), discMask * sunVis * rainCubeFade);
             }
         }
 
         if (env.nightFactor > 0.005f) {
-            sky += evalOverworldLunarHalo(cosMoon) * env.nightFactor * horizonMask;
+            sky += evalOverworldLunarHalo(cosMoon, env) * env.nightFactor * horizonMask;
         }
 
         if (moonHit.hit) {
@@ -386,16 +425,76 @@ float3 evalOverworldSkyBase(float3 dir, MetalityFrame f, MeteorEnvFactors env, b
     return sky;
 }
 
-float evalCloudDensityAt(float3 pos, MetalityFrame f, float baseH, float topH, float nightClear) {
-    float hNorm = saturate((pos.y - baseH) / max(topH - baseH, 1.0f));
-    float heightProfile = smoothstep(0.0f, 0.18f, hNorm) * (1.0f - smoothstep(0.45f, 1.0f, hNorm));
-    float3 wind = float3(f.timeSeconds * 2.4f, 0.0f, f.timeSeconds * 0.95f);
-    float coverage = fbm2D(pos.xz * 0.0038f + wind.xz * 0.0022f);
-    float billow = fbm3D(pos * 0.015f + wind * 0.009f);
-    float threshold = lerp(0.715f + 0.055f * nightClear, 0.44f, f.rainStrength);
-    float d = coverage * 0.78f + billow * 0.50f - threshold;
-    float densGain = lerp(0.95f, 2.40f, f.rainStrength);
-    return clamp(smoothstep(0.0f, 0.28f, d) * heightProfile * densGain, 0.0f, 1.0f);
+// C2-smooth quintic 2D noise (zero grid creases, zero spiderweb contours, zero cheese holes)
+float noise2DC2(float2 p) {
+    float2 i = floor(p);
+    float2 f = frac(p);
+    float2 u = f * f * f * (f * (f * 6.0f - 15.0f) + 10.0f);
+    float a = hash12(i + float2(0.0f, 0.0f));
+    float b = hash12(i + float2(1.0f, 0.0f));
+    float c = hash12(i + float2(0.0f, 1.0f));
+    float d = hash12(i + float2(1.0f, 1.0f));
+    return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
+}
+
+float2 cloudRotOct(float2 p) {
+    return float2(p.x * 1.64f - p.y * 1.24f + 13.1f, p.x * 1.24f + p.y * 1.64f + 7.7f);
+}
+
+// Fast 2-octave shadow density mean-matched to crisp broken stratocumulus
+float evalPureCloudShadow(float2 xz, float hNorm, float2 wind, float baseThresh, float rain) {
+    if (hNorm <= 0.001f || hNorm >= 0.999f) {
+        return 0.0f;
+    }
+    float2 p0 = xz * 0.00175f + wind;
+    float n0 = noise2DC2(p0);
+    float n1 = noise2DC2(cloudRotOct(p0) * 1.15f);
+    float macro = n0 * 0.56f + n1 * 0.44f;
+    float threshEff = baseThresh + hNorm * hNorm * lerp(0.068f, 0.030f, rain) + lerp(0.095f, 0.045f, rain);
+    float d = macro - threshEff;
+    if (d <= 0.0f) {
+        return 0.0f;
+    }
+    float cloudH = saturate((macro - baseThresh + 0.14f) * 2.4f);
+    float vProf = smoothstep(0.0f, 0.14f, hNorm) * (1.0f - smoothstep(lerp(0.36f, 0.72f, cloudH), 1.0f, hNorm));
+    return saturate(d * lerp(5.6f, 6.4f, rain)) * vProf * lerp(1.05f, 1.60f, rain);
+}
+
+// 5-octave domain-warped billow-eroded broken stratocumulus (exact zero-margin early-out + feathery filaments)
+float evalPureCloudDensity(float2 xz, float hNorm, float2 wind, float baseThresh, float rain) {
+    if (hNorm <= 0.001f || hNorm >= 0.999f) {
+        return 0.0f;
+    }
+    float2 p0 = xz * 0.00175f + wind;
+    float n0 = noise2DC2(p0);
+    float n1 = noise2DC2(cloudRotOct(p0) * 1.15f);
+    float macro = n0 * 0.56f + n1 * 0.44f;
+    float threshEff = baseThresh + hNorm * hNorm * lerp(0.068f, 0.030f, rain);
+    float excess = macro - threshEff;
+    if (excess <= 0.0f) {
+        return 0.0f;
+    }
+
+    float2 warp = float2(n0 - 0.5f, n1 - 0.5f) * 0.28f + float2(hNorm * 0.06f, -hNorm * 0.04f);
+    float2 p2 = xz * 0.0046f + wind * 1.25f + warp;
+    float n2 = noise2DC2(p2);
+    float2 p3 = cloudRotOct(p2 * 1.48f) + float2(hNorm * 0.10f, hNorm * 0.07f);
+    float n3 = noise2DC2(p3);
+    float2 p4 = cloudRotOct(p3 * 1.45f);
+    float n4 = noise2DC2(p4);
+    float ridge3 = 1.0f - abs(n3 * 2.0f - 1.0f);
+    float ridge4 = 1.0f - abs(n4 * 2.0f - 1.0f);
+    float det = n2 * 0.36f + lerp(n3, ridge3, 0.55f) * 0.36f + lerp(n4, ridge4, 0.58f) * 0.28f;
+
+    float d = excess - (1.0f - det) * lerp(0.24f, 0.10f, rain);
+    if (d <= 0.0f) {
+        return 0.0f;
+    }
+    float cloudH = saturate((macro - baseThresh + 0.14f) * 2.4f);
+    float vProf = smoothstep(0.0f, 0.14f, hNorm) * (1.0f - smoothstep(lerp(0.36f, 0.72f, cloudH), 1.0f, hNorm));
+    float dens = saturate(d * lerp(5.4f, 6.2f, rain));
+    dens = dens * (0.34f + 0.66f * dens);
+    return saturate(dens * vProf * lerp(1.08f, 1.72f, rain));
 }
 
 struct CloudTraceResult {
@@ -403,75 +502,195 @@ struct CloudTraceResult {
     float transmittance;
 };
 
+// Layer A: Subtle high-altitude cirrus wisps (soft atmospheric layering)
+CloudTraceResult evalOverworldCirrusClouds(float3 rayDir, MetalityFrame f, MeteorEnvFactors env) {
+    CloudTraceResult outC;
+    outC.radiance = float3(0.0f, 0.0f, 0.0f);
+    outC.transmittance = 1.0f;
+
+    float3 d = normalize(rayDir);
+    if (d.y < 0.025f || env.rainFactor > 0.85f || !meteorFeatureClouds(f)) {
+        return outC;
+    }
+
+    const float planetR = 36000.0f;
+    const float hCirrus = 3400.0f;
+    float b = planetR * d.y;
+    float c0 = hCirrus * (2.0f * planetR + hCirrus);
+    float t = c0 / (sqrt(b * b + c0) + b);
+
+    float2 drift = float2(f.timeSeconds * 0.00075f, f.timeSeconds * 0.00032f);
+    float2 p = (f.camWorldPos.xz + d.xz * t) * 0.00022f + drift;
+    float2 rp = float2(p.x * 0.90f - p.y * 0.43f, p.x * 0.43f + p.y * 0.90f);
+    float2 sp = float2(rp.x * 0.82f, rp.y * 1.25f);
+
+    float c0n = noise2DC2(sp);
+    float2 sp1 = float2(sp.x * 1.95f - sp.y * 0.32f + 5.3f, sp.x * 0.32f + sp.y * 1.95f + 2.1f);
+    float c1n = noise2DC2(sp1);
+    float envVal = c0n * 0.60f + c1n * 0.40f;
+    if (envVal < 0.60f) {
+        return outC;
+    }
+
+    float2 sp2 = float2(sp1.x * 2.08f - sp1.y * 0.36f + 9.1f, sp1.x * 0.36f + sp1.y * 2.08f + 4.7f);
+    float c2n = noise2DC2(sp2);
+    float2 sp3 = float2(sp2.x * 2.12f - sp2.y * 0.34f + 3.7f, sp2.x * 0.34f + sp2.y * 2.12f + 8.3f);
+    float c3n = noise2DC2(sp3);
+    float fVal = envVal * 0.68f + c2n * 0.20f + c3n * 0.12f;
+
+    float wisp = saturate((fVal - 0.645f) * 3.8f);
+    wisp = wisp * wisp * (3.0f - 2.0f * wisp);
+
+    float distFade = (1.0f - smoothstep(6500.0f, 15500.0f, t)) * smoothstep(0.025f, 0.14f, d.y);
+    float vis = (1.0f - env.rainFactor * 0.92f) * (1.0f - env.nightFactor * 0.90f) * distFade;
+    float alpha = saturate(wisp * 0.14f * vis);
+    if (alpha <= 0.001f) {
+        return outC;
+    }
+
+    float3 sunDir = normalize(f.sunWorldDir.xyz + float3(0.0f, 1e-5f, 0.0f));
+    float3 moonDir = normalize(f.moonWorldDir.xyz + float3(0.0f, 1e-5f, 0.0f));
+    float3 lightDir = (sunDir.y < -0.05f) ? moonDir : sunDir;
+    float cosTheta = dot(d, lightDir);
+    float fwd = 0.25f + 1.15f * henyeyGreenstein(cosTheta, 0.62f);
+
+    float3 col = lerp(float3(1.82f, 1.88f, 1.98f), float3(2.40f, 1.48f, 0.86f), env.goldenFactor);
+    col = lerp(col, float3(2.90f, 1.28f, 0.58f), saturate(env.sunsetFactor * 0.92f));
+    col = lerp(col, float3(0.42f, 0.32f, 0.52f), env.twilightFactor * 0.65f);
+    col = lerp(col, float3(0.012f, 0.018f, 0.036f), env.nightFactor);
+    col *= (0.76f + 0.30f * fwd);
+
+    outC.radiance = col * alpha;
+    outC.transmittance = 1.0f - alpha;
+    return outC;
+}
+
+// Layer B: Wispy Layered Volumetric Stratocumulus (painterly silver-lavender undersides, warm sunset rims & dark night clouds)
 CloudTraceResult sampleVolumetricCloudsNAt(float3 rayDir, float2 screenPx, MetalityFrame f, MeteorEnvFactors env, int stepCap, bool singleSunTap) {
     CloudTraceResult outC;
     outC.radiance = float3(0.0f, 0.0f, 0.0f);
     outC.transmittance = 1.0f;
 
     float3 d = normalize(rayDir);
-    if (d.y < 0.018f || !meteorFeatureClouds(f)) {
+    if (d.y < 0.015f || !meteorFeatureClouds(f)) {
         return outC;
     }
 
-    float baseH = max(f.camWorldPos.y + 38.0f, 155.0f);
-    float topH = baseH + 95.0f;
-    float tStart = max(0.0f, (baseH - f.camWorldPos.y) / d.y);
-    float tEnd = max(tStart + 1.0f, (topH - f.camWorldPos.y) / d.y);
-    float maxDist = 1400.0f;
-    if (tStart > maxDist) {
+    const float planetR = 36000.0f;
+    const float cloudThick = 128.0f;
+    float relBaseH = max(560.0f - f.camWorldPos.y * 0.25f, 440.0f);
+    float relTopH = relBaseH + cloudThick;
+    float b = planetR * d.y;
+    float c0 = relBaseH * (2.0f * planetR + relBaseH);
+    float c1 = relTopH * (2.0f * planetR + relTopH);
+    float tStart = c0 / (sqrt(b * b + c0) + b);
+    float tEnd = c1 / (sqrt(b * b + c1) + b);
+
+    const float distFadeStart = 2800.0f;
+    const float distFadeEnd = 9600.0f;
+    if (tStart > distFadeEnd) {
         return outC;
     }
-    tEnd = min(tEnd, tStart + 460.0f);
 
-    int steps = clamp(stepCap, 5, 14);
+    float fullSpan = max(tEnd - tStart, 1.0f);
+    tEnd = min(tEnd, tStart + 420.0f);
+    float clippedFrac = (tEnd - tStart) / fullSpan;
+
+    int steps = clamp(stepCap, 4, 8);
     float stepSize = (tEnd - tStart) / float(steps);
+    float hStep = clippedFrac / float(steps);
+    float elevT = smoothstep(0.05f, 0.55f, d.y);
+    float effStep = stepSize * lerp(0.48f, 1.08f, elevT);
+
     float3 sunDir = normalize(f.sunWorldDir.xyz + float3(0.0f, 1e-5f, 0.0f));
     float3 moonDir = normalize(f.moonWorldDir.xyz + float3(0.0f, 1e-5f, 0.0f));
     float3 lightDir = (sunDir.y < -0.05f) ? moonDir : sunDir;
     float cosTheta = dot(d, lightDir);
-    float hg = lerp(henyeyGreenstein(cosTheta, 0.62f), henyeyGreenstein(cosTheta, -0.2f), 0.35f);
+    float phase = lerp(henyeyGreenstein(cosTheta, -0.22f), henyeyGreenstein(cosTheta, 0.78f), 0.68f);
 
-    float3 warmLit = lerp(float3(1.62f, 1.52f, 1.40f), float3(2.65f, 1.12f, 0.43f), env.sunsetFactor);
-    warmLit = lerp(warmLit, float3(0.30f, 0.33f, 0.38f), env.rainFactor * 0.80f);
-    warmLit = lerp(warmLit, float3(0.020f, 0.030f, 0.052f) * lerp(1.0f, 0.28f, env.rainFactor), env.nightFactor);
+    float3 sunCol = lerp(float3(2.20f, 2.12f, 2.02f), float3(3.35f, 1.76f, 0.90f), env.goldenFactor);
+    sunCol = lerp(sunCol, float3(4.10f, 1.56f, 0.58f), saturate(env.sunsetFactor * 0.92f));
+    sunCol = lerp(sunCol, float3(0.18f, 0.21f, 0.26f), env.rainFactor * 0.92f);
+    sunCol = lerp(sunCol, float3(0.022f, 0.032f, 0.058f) * (0.62f + 0.38f * env.moonFullness) * lerp(1.0f, 0.30f, env.rainFactor), env.nightFactor);
 
-    float3 shadowBase = lerp(float3(0.31f, 0.43f, 0.61f), float3(0.28f, 0.20f, 0.35f), env.sunsetFactor);
-    shadowBase = lerp(shadowBase, float3(0.13f, 0.15f, 0.19f), env.rainFactor * 0.82f);
-    shadowBase = lerp(shadowBase, float3(0.004f, 0.007f, 0.015f) * lerp(1.0f, 0.25f, env.rainFactor), env.nightFactor);
+    float3 ambBottom = lerp(float3(0.46f, 0.44f, 0.56f), float3(0.50f, 0.34f, 0.42f), env.goldenFactor);
+    ambBottom = lerp(ambBottom, float3(0.44f, 0.24f, 0.30f), env.sunsetFactor);
+    ambBottom = lerp(ambBottom, float3(0.12f, 0.10f, 0.22f), env.twilightFactor * 0.55f);
+    float3 ambTop = lerp(float3(1.14f, 1.12f, 1.18f), float3(1.18f, 0.78f, 0.66f), env.goldenFactor);
+    ambTop = lerp(ambTop, float3(1.04f, 0.54f, 0.48f), env.sunsetFactor);
+    ambTop = lerp(ambTop, float3(0.22f, 0.18f, 0.32f), env.twilightFactor * 0.55f);
+    ambBottom = lerp(ambBottom, float3(0.13f, 0.15f, 0.19f), env.rainFactor * 0.92f) * lerp(1.0f, 0.72f, env.thunderFactor);
+    ambTop = lerp(ambTop, float3(0.24f, 0.27f, 0.32f), env.rainFactor * 0.92f) * lerp(1.0f, 0.72f, env.thunderFactor);
+    ambBottom = lerp(ambBottom, float3(0.0045f, 0.0070f, 0.014f), env.nightFactor);
+    ambTop = lerp(ambTop, float3(0.0095f, 0.0145f, 0.026f), env.nightFactor);
 
     float trans = 1.0f;
     float3 accum = float3(0.0f, 0.0f, 0.0f);
-    float jitter = (screenPx.x >= 0.0f) ? bayer4x4Pair(screenPx).x : 0.5f;
+    float jitter = 0.5f;
+    if (screenPx.x >= 0.0f) {
+        uint bx = uint(screenPx.x) & 1u;
+        uint by = uint(screenPx.y) & 1u;
+        uint bayer = ((bx ^ by) << 1u) | by;
+        jitter = (float(bayer) + 0.5f) * 0.25f;
+    }
     float nightClear = env.nightFactor * (1.0f - env.rainFactor);
-    float alphaCoeff = lerp(0.032f * (1.0f - 0.38f * nightClear), 0.062f, env.rainFactor);
-    float hgScale = lerp(2.10f, 0.85f, env.nightFactor);
+    float horizonTighten = (1.0f - elevT) * 0.014f * (1.0f - env.rainFactor);
+    float baseThresh = lerp(0.398f + 0.015f * nightClear + horizonTighten, 0.29f, env.rainFactor);
+    float alphaCoeff = lerp(0.026f * (1.0f - 0.16f * nightClear), 0.044f, env.rainFactor);
+    float hgScale = lerp(lerp(2.05f + 0.85f * saturate(env.sunsetFactor + env.goldenFactor * 0.6f), 0.28f, env.rainFactor), 1.05f, env.nightFactor);
+    float beerScale = lerp(lerp(0.95f, 0.68f, env.rainFactor), 0.48f, env.nightFactor);
+    float multiScale = lerp(0.55f, 0.32f, env.rainFactor);
+    float tauGain = lerp(lerp(1.08f, 1.40f, env.rainFactor), 0.72f, env.nightFactor);
+    float aoBase = lerp(0.74f, 0.54f, env.rainFactor);
 
-    for (int i = 0; i < 14; ++i) {
+    float2 wind = float2(f.timeSeconds * 0.0020f, f.timeSeconds * 0.00085f);
+    float invThick = 1.0f / cloudThick;
+    float sunH1 = (lightDir.y * 28.0f) * invThick;
+    float sunH2 = (lightDir.y * 82.0f) * invThick;
+    float2 sunXZ1 = lightDir.xz * 28.0f;
+    float2 sunXZ2 = lightDir.xz * 82.0f;
+
+    for (int i = 0; i < 8; ++i) {
         if (i >= steps || trans < 0.03f) {
             break;
         }
-        float t = tStart + (float(i) + jitter) * stepSize;
-        float3 pos = f.camWorldPos.xyz + d * t;
-        float dens = evalCloudDensityAt(pos, f, baseH, topH, nightClear);
-        if (dens > 0.005f) {
-            float sunDens = evalCloudDensityAt(pos + lightDir * 24.0f, f, baseH, topH, nightClear);
-            if (!singleSunTap && dens > 0.06f) {
-                sunDens += evalCloudDensityAt(pos + lightDir * 54.0f, f, baseH, topH, nightClear) * 0.5f;
-            }
-            float lightTrans = exp(-sunDens * (singleSunTap ? 1.75f : 1.45f));
-            float powder = 1.0f - exp(-dens * 2.8f);
-            float3 direct = warmLit * lightTrans * (0.78f + hgScale * hg * powder);
-            float hShade = saturate((pos.y - baseH) / max(topH - baseH, 1.0f));
-            float3 ambient = shadowBase * (0.58f + 0.45f * hShade);
-            float sampleAlpha = 1.0f - exp(-dens * stepSize * alphaCoeff);
-            accum += trans * sampleAlpha * (direct + ambient);
+        float fi = float(i) + jitter;
+        float t = tStart + fi * stepSize;
+        float hNorm = saturate(fi * hStep);
+        float2 xz = f.camWorldPos.xz + d.xz * t;
+
+        float dens = evalPureCloudDensity(xz, hNorm, wind, baseThresh, env.rainFactor);
+        if (dens > 0.004f) {
+            float s1 = evalPureCloudShadow(xz + sunXZ1, hNorm + sunH1, wind, baseThresh, env.rainFactor);
+            float s2 = (singleSunTap || dens < 0.10f || t > 2200.0f) ? (s1 * 0.85f)
+                : evalPureCloudShadow(xz + sunXZ2, hNorm + sunH2, wind, baseThresh, env.rainFactor);
+            float tau = (s1 * 0.90f + s2 * 1.75f) * tauGain;
+
+            float beer = exp(-tau * beerScale);
+            float powder = 1.0f - 0.38f * exp(-dens * 3.8f);
+            float multi = exp(-tau * 0.24f) * multiScale;
+            float directEnergy = beer * lerp(0.78f, 1.0f, powder) * (0.44f + hgScale * phase) + multi * 0.48f;
+
+            float hSmooth = smoothstep(0.05f, 0.78f, hNorm);
+            float ao = lerp(aoBase, 1.0f, hSmooth);
+            float3 col = sunCol * directEnergy + lerp(ambBottom, ambTop, hSmooth) * ao;
+
+            float sampleAlpha = 1.0f - exp(-dens * effStep * alphaCoeff);
+            accum += trans * sampleAlpha * col;
             trans *= (1.0f - sampleAlpha);
         }
     }
 
-    float horizonFade = smoothstep(0.02f, 0.15f, d.y);
-    outC.radiance = accum * horizonFade;
-    outC.transmittance = lerp(1.0f, trans, horizonFade);
+    float farMeltT = smoothstep(1800.0f, distFadeEnd, tStart);
+    float3 farSkyHaze = lerp(float3(0.78f, 0.84f, 0.94f), float3(1.24f, 0.64f, 0.30f), env.goldenFactor);
+    farSkyHaze = lerp(farSkyHaze, float3(1.58f, 0.64f, 0.22f), env.sunsetFactor);
+    farSkyHaze = lerp(farSkyHaze, float3(0.16f, 0.19f, 0.24f), env.rainFactor * 0.86f);
+    farSkyHaze = lerp(farSkyHaze, float3(0.016f, 0.024f, 0.042f), env.nightFactor);
+    accum = lerp(accum, farSkyHaze * (1.0f - trans), farMeltT * 0.65f);
+
+    float aerialFade = (1.0f - smoothstep(distFadeStart, distFadeEnd, tStart)) * smoothstep(0.015f, 0.095f, d.y);
+    outC.radiance = accum * aerialFade;
+    outC.transmittance = lerp(1.0f, trans, aerialFade);
     return outC;
 }
 
@@ -481,8 +700,8 @@ CloudTraceResult sampleVolumetricCloudsN(float3 rayDir, MetalityFrame f, MeteorE
 
 CloudTraceResult sampleVolumetricClouds(float3 rayDir, MetalityFrame f, MeteorEnvFactors env) {
     uint tier = meteorShadowTier(f);
-    int steps = (tier >= 3u) ? 14 : ((tier >= 2u) ? 10 : 7);
-    return sampleVolumetricCloudsN(rayDir, f, env, steps, tier < 3u);
+    int steps = (tier >= 3u) ? 6 : ((tier >= 2u) ? 5 : 4);
+    return sampleVolumetricCloudsN(rayDir, f, env, steps, tier < 2u);
 }
 
 float3 evalNetherSky(float3 dir, MetalityFrame f, MeteorEnvFactors env) {
@@ -491,9 +710,9 @@ float3 evalNetherSky(float3 dir, MetalityFrame f, MeteorEnvFactors env) {
     float y = d.y;
 
     // Crimson / Nether Wastes deeper glowing magma haze (high saturation orange-red, darker ash ceiling)
-    float3 crimsonCeiling = float3(0.08f, 0.015f, 0.010f);
-    float3 crimsonMid = float3(0.46f, 0.075f, 0.020f);
-    float3 crimsonLavaGlow = float3(1.35f, 0.32f, 0.035f);
+    float3 crimsonCeiling = float3(0.055f, 0.010f, 0.008f);
+    float3 crimsonMid = float3(0.32f, 0.042f, 0.012f);
+    float3 crimsonLavaGlow = float3(0.95f, 0.16f, 0.018f);
     float3 crimsonSky = lerp(crimsonLavaGlow, crimsonMid, smoothstep(-0.35f, 0.18f, y + swirl * 0.15f));
     crimsonSky = lerp(crimsonSky, crimsonCeiling, smoothstep(0.12f, 0.85f, y));
 
@@ -599,8 +818,10 @@ SoftSkyResult evalOverworldSoftSkyAndClouds(float3 dir, MetalityFrame f, MeteorE
     float3 sky = evalOverworldSkyBase(d, f, env, false);
     res.cloudTrans = 1.0f;
     if (withClouds && meteorFeatureClouds(f)) {
+        CloudTraceResult cir = evalOverworldCirrusClouds(d, f, env);
+        sky = sky * cir.transmittance + cir.radiance;
         CloudTraceResult c = sampleVolumetricClouds(d, f, env);
-        res.cloudTrans = c.transmittance;
+        res.cloudTrans = cir.transmittance * c.transmittance;
         sky = sky * c.transmittance + c.radiance;
     }
     res.radiance = sky;
@@ -619,7 +840,10 @@ float3 evalOverworldCrispCelestials(float3 dir, MetalityFrame f, MeteorEnvFactor
     float2 skyPx = floor(skyUv * float2(float(f.width), float(f.height)));
     float2 skyDith = pcg2dHash01(uint2(max(skyPx, float2(0.0f, 0.0f))));
 
-    float nightVis = saturate(max(env.nightFactor, f.skyColor.a * 0.9f)) * smoothstep(-0.02f, 0.20f, d.y) * (1.0f - env.rainFactor * 0.85f);
+    float clearElev = smoothstep(-0.02f, 0.20f, d.y) * (1.0f - env.rainFactor * 0.85f);
+    float nightVis = saturate(max(env.nightFactor, f.skyColor.a * 0.9f)) * clearElev;
+    float twiStarVis = smoothstep(0.22f, 0.65f, d.y) * env.sunsetFactor * 0.22f * clearElev;
+    float starVis = max(nightVis, twiStarVis);
     VoxelCubeHit moonHit;
     moonHit.hit = false;
     moonHit.edgeAlpha = 0.0f;
@@ -627,48 +851,53 @@ float3 evalOverworldCrispCelestials(float3 dir, MetalityFrame f, MeteorEnvFactor
     moonHit.fuv = float2(0.5f, 0.5f);
     moonHit.faceId = 0;
     if ((nightVis > 0.01f || env.nightFactor > 0.001f) && cosMoon > 0.92f) {
-        moonHit = intersectTiltedVoxelCube(d, moonDir, 0.082f, 0.72f, 0.58f, 0.28f);
+        moonHit = intersectTiltedVoxelCube(d, moonDir, 0.058f, 0.72f, 0.58f, 0.28f);
     }
     float moonOcc = 1.0f - moonHit.edgeAlpha;
 
     // 1.0x crisp night sky: Milky Way, pole-free aurora ribbons, shooting stars, sharp stars (0.00 ms in daytime!)
-    if (nightVis > 0.01f) {
+    if (starVis > 0.005f) {
         float3 milky = evalMilkyWay(d, f.timeSeconds);
         float3 aurora = evalAuroraBorealis(d, f.timeSeconds, skyDith.x);
         float3 meteors = evalShootingStars(d, f.timeSeconds);
-        float starsHero = sharpStarLayer(d, 72.0f, 0.928f) * 2.45f;
-        float starsMid = sharpStarLayer(d, 145.0f, 0.938f) * 1.35f;
-        float starsFine = sharpStarLayer(d, 260.0f, 0.955f) * 0.80f;
+        float starsHero = sharpStarLayer(d, 72.0f, 0.942f) * 2.15f;
+        float starsMid = sharpStarLayer(d, 145.0f, 0.952f) * 1.15f;
+        float starsFine = sharpStarLayer(d, 260.0f, 0.966f) * 0.68f;
         float starHue = hash13(floor(d * 72.0f));
         float3 starCol = lerp(float3(0.76f, 0.90f, 1.22f), float3(1.18f, 0.96f, 0.74f), smoothstep(0.45f, 0.92f, starHue));
         float twinkle = 0.80f + 0.20f * sin(f.timeSeconds * 2.2f + dot(floor(d * 72.0f), float3(12.3f, 45.6f, 78.9f)));
-        sky += (milky + aurora + meteors + starCol * (starsHero + starsMid + starsFine) * twinkle) * nightVis * moonOcc * cloudTrans;
+        sky += (milky + aurora + meteors) * nightVis * moonOcc * cloudTrans
+             + (starCol * (starsHero + starsMid + starsFine) * twinkle) * starVis * moonOcc * cloudTrans;
     }
 
     float horizonMask = smoothstep(-0.05f, 0.02f, d.y) * (1.0f - env.rainFactor * 0.90f);
     float sunVis = horizonMask * (1.0f - env.nightFactor * 0.95f);
     if (sunVis > 0.001f) {
-        // 1.0x analytic C-infinity smooth solar Mie halo (100% ring-free around tilted 3D cube sun)
-        sky += evalOverworldSolarMieGlow(cosSun, env) * sunVis * lerp(0.28f, 1.0f, cloudTrans);
+        // 1.0x analytic C-infinity smooth solar Mie halo (veils softly through thin clouds)
+        sky += evalOverworldSolarMieGlow(cosSun, env) * sunVis * lerp(0.38f, 1.0f, cloudTrans);
     }
 
-    if (sunVis * cloudTrans > 0.001f && cosSun > 0.94f) {
-        float sunAngSize = 0.052f;
-        float sunChord = length(d - sunDir);
-        VoxelCubeHit sunHit = intersectTiltedVoxelCube(d, sunDir, sunAngSize, 0.65f, 0.54f, 0.24f);
-        if (sunHit.hit) {
-            float3 sunCubeCol = evalSolarCubeSurface(sunHit, sunChord, sunAngSize, env);
-            sky = lerp(sky, max(sky, sunCubeCol), sunHit.edgeAlpha * sunVis * cloudTrans);
+    if (sunVis > 0.001f && cosSun > 0.94f) {
+        float sunDiscRad = lerp(0.048f, 0.064f, saturate(env.sunsetFactor + env.goldenFactor * 0.5f));
+        float sunDist = length(d - sunDir);
+        float discMask = 1.0f - smoothstep(sunDiscRad * 0.82f, sunDiscRad * 1.08f, sunDist);
+        if (discMask > 0.001f) {
+            float coreMask = 1.0f - smoothstep(0.0f, sunDiscRad * 0.72f, sunDist);
+            float3 sunDiscCol = lerp(float3(34.0f, 30.0f, 22.0f), float3(46.0f, 26.0f, 9.5f), saturate(env.sunsetFactor + env.goldenFactor * 0.45f));
+            sunDiscCol += float3(18.0f, 15.0f, 9.0f) * coreMask;
+            float sunCloudVis = lerp(0.18f, 1.0f, smoothstep(0.04f, 0.48f, cloudTrans));
+            float rainCubeFade = 1.0f - smoothstep(0.25f, 0.75f, env.rainFactor);
+            sky = lerp(sky, max(sky, sunDiscCol), discMask * sunVis * sunCloudVis * rainCubeFade);
         }
     }
 
     if (env.nightFactor > 0.005f) {
-        sky += evalOverworldLunarHalo(cosMoon) * env.nightFactor * horizonMask * lerp(0.30f, 1.0f, cloudTrans);
+        sky += evalOverworldLunarHalo(cosMoon, env) * env.nightFactor * horizonMask * lerp(0.35f, 1.0f, cloudTrans);
     }
 
     if (moonHit.hit) {
         float3 moonCubeCol = evalLunarCubeSurface(moonHit);
-        sky = lerp(sky, moonCubeCol, moonHit.edgeAlpha * env.nightFactor * horizonMask * cloudTrans);
+        sky = lerp(sky, moonCubeCol, moonHit.edgeAlpha * env.nightFactor * horizonMask * smoothstep(0.05f, 0.55f, cloudTrans));
     }
 
     // Exact 1-ULP Roberts TPDF pre-dither matched to RG11B10F hdrLit (6-bit R/G, 5-bit B mantissa) — mathematically zero concentric rings
@@ -709,17 +938,106 @@ half3 sampleSkyLut(Texture2D<half4> lutTex, float3 dir) {
     return lutTex.Sample(metality_linear_repeat, uv).rgb;
 }
 
-// 5-tap bilinear tent filter over 0.25x volumetric clouds (radiance.rgb, cloudAlpha = 1 - cloudTrans)
+float3 evalOverworldHorizonFogColor(float3 rayDir, Texture2D<half4> lutTex, MetalityFrame f, MeteorEnvFactors env) {
+    float3 skyBg = float3(sampleSkyLut(lutTex, rayDir));
+    float3 sunDir = normalize(f.sunWorldDir.xyz + float3(0.0f, 1e-5f, 0.0f));
+    float horizonMask = smoothstep(-0.05f, 0.02f, rayDir.y) * (1.0f - env.rainFactor * 0.90f);
+    float sunVis = horizonMask * (1.0f - env.nightFactor * 0.95f);
+    if (sunVis > 0.001f) {
+        float cosSun = dot(rayDir, sunDir);
+        float uSun = max(1.0f - cosSun, 0.0f);
+        float aureole = 0.86f / pow(1.0f + uSun * 42.0f, 1.50f);
+        float broad = 0.16f / (1.0f + uSun * 8.5f);
+        float warmT = saturate(env.sunsetFactor + env.goldenFactor * 0.65f);
+        float3 aurCol = lerp(float3(1.12f, 1.00f, 0.84f), float3(2.25f, 1.02f, 0.36f), warmT);
+        aurCol = lerp(aurCol, float3(2.65f, 1.04f, 0.28f), env.sunsetFactor);
+        float3 broadCol = lerp(float3(0.98f, 0.92f, 0.84f), float3(1.80f, 0.84f, 0.34f), warmT);
+        skyBg += (aurCol * aureole + broadCol * broad) * sunVis;
+    }
+    return skyBg;
+}
+
+float3 evalDirectionalSkyIrradiance(float3 surfNormal, MetalityFrame f, MeteorEnvFactors env) {
+    if (f.dimensionId == -1) {
+        return float3(0.56f, 0.18f, 0.05f) * env.netherCrimsonFactor
+             + float3(0.16f, 0.54f, 0.58f) * env.netherSoulFactor
+             + float3(0.12f, 0.58f, 0.52f) * env.netherWarpedFactor;
+    }
+    if (f.dimensionId == 1) {
+        return float3(0.28f, 0.14f, 0.46f);
+    }
+
+    // Uniform-only sky dome parameters (hoisted to uniform registers by Metal)
+    float3 sunDir = normalize(f.sunWorldDir.xyz + float3(0.0f, 1e-5f, 0.0f));
+    float3 moonDir = normalize(f.moonWorldDir.xyz + float3(0.0f, 1e-5f, 0.0f));
+    float3 sunHorizDir = normalize(float3(sunDir.x, max(sunDir.y, 0.18f), sunDir.z));
+
+    float wDay = env.dayFactor;
+    float wGold = env.goldenFactor;
+    float wSet = env.sunsetFactor * 1.10f;
+    float wTwi = env.twilightFactor * 0.72f;
+    float wNight = env.nightFactor;
+    float invW = 1.0f / (wDay + wGold + wSet + wTwi + wNight + 1e-4f);
+
+    float3 horizBase = (float3(0.54f, 0.68f, 0.96f) * wDay
+                      + float3(1.24f, 0.64f, 0.30f) * wGold
+                      + float3(1.58f, 0.64f, 0.22f) * wSet
+                      + float3(0.40f, 0.21f, 0.28f) * wTwi
+                      + float3(0.016f, 0.024f, 0.042f) * wNight) * invW;
+    float3 zenBase   = (float3(0.11f, 0.30f, 0.78f) * wDay
+                      + float3(0.20f, 0.22f, 0.46f) * wGold
+                      + float3(0.26f, 0.14f, 0.26f) * wSet
+                      + float3(0.045f, 0.048f, 0.130f) * wTwi
+                      + float3(0.0028f, 0.0052f, 0.014f) * wNight) * invW;
+    float3 azBase    = (float3(0.22f, 0.16f, 0.13f) * wDay
+                      + float3(0.42f, 0.20f, 0.05f) * wGold
+                      + float3(0.95f, 0.36f, 0.06f) * wSet) * invW;
+
+    float3 srLin = f.sunriseColor.rgb * f.sunriseColor.rgb;
+    horizBase += srLin * (f.sunriseColor.a * env.sunsetFactor * 0.18f);
+
+    float rainDayScale = lerp(0.055f, 1.0f, 1.0f - env.nightFactor * 0.945f) * lerp(1.0f, 0.68f, env.thunderFactor);
+    float3 rainTint = lerp(float3(1.0f), float3(1.22f, 0.88f, 0.72f), env.sunsetFactor * 0.45f) * rainDayScale;
+    float rainMix = env.rainFactor * 0.86f;
+    horizBase = lerp(horizBase, float3(0.32f, 0.37f, 0.44f) * rainTint, rainMix);
+    zenBase   = lerp(zenBase,   float3(0.22f, 0.26f, 0.33f) * rainTint, rainMix);
+    azBase   *= (1.0f - rainMix);
+
+    float warmFactor = saturate(env.sunsetFactor + env.goldenFactor * 0.55f);
+    float lutGain = lerp(lerp(0.96f, 0.92f, warmFactor), 0.94f, env.rainFactor);
+    float domeVis = smoothstep(-0.10f, 0.08f, sunDir.y) * (1.0f - env.nightFactor) * (1.0f - env.rainFactor * 0.82f);
+    float3 domeWarmGain = lerp(float3(0.16f, 0.15f, 0.13f), float3(0.54f, 0.24f, 0.075f), warmFactor)
+                        * (domeVis * lerp(0.65f, 1.12f, saturate(env.sunsetFactor + env.goldenFactor * 0.65f)));
+    float3 coolBase = float3(0.056f, 0.084f, 0.185f)
+                    * (saturate(env.goldenFactor * 0.70f + env.sunsetFactor + env.twilightFactor)
+                    * (1.0f - env.nightFactor * 0.75f) * (1.0f - env.rainFactor * 0.75f));
+    float3 nightBase = float3(0.026f, 0.042f, 0.084f)
+                     * ((0.72f + 0.28f * env.moonFullness) * env.nightFactor * lerp(1.0f, 0.55f, env.rainFactor));
+
+    float3 mcSkySrgb = clamp(f.skyColor.rgb, float3(0.02f), float3(1.0f));
+    float3 mcSkyLin = mcSkySrgb * mcSkySrgb;
+    float3 mcHueGain = lerp(float3(1.0f), clamp(mcSkyLin / max(luminance(mcSkyLin), 0.05f), float3(0.65f), float3(1.45f)),
+                            0.12f * env.dayFactor * (1.0f - env.rainFactor));
+    float thunderScale = 1.0f - env.thunderFactor * 0.22f;
+
+    // Minimal per-pixel directional evaluation (only surfNormal-dependent terms)
+    float ndotSunH = dot(surfNormal, sunHorizDir);
+    float yT = clamp(surfNormal.y * 0.35f + 0.40f, 0.05f, 0.85f);
+    float azGlow = max(ndotSunH * 0.5f + 0.5f, 0.0f);
+    float3 lutSky = lerp(horizBase + azBase * (azGlow * azGlow), zenBase, yT);
+
+    float sunSide = 0.32f + 0.68f * smoothstep(-0.35f, 0.85f, ndotSunH);
+    float antiSunSide = smoothstep(0.30f, -0.55f, ndotSunH);
+    float3 baseIrr = (lutSky * lutGain + domeWarmGain * sunSide + coolBase * antiSunSide) * mcHueGain;
+
+    float moonSide = 0.55f + 0.45f * smoothstep(-0.30f, 0.75f, dot(surfNormal, moonDir));
+    float3 result = lerp(baseIrr, max(lutSky * 0.88f, float3(0.0f)) + nightBase * moonSide, env.nightFactor * 0.82f);
+    return max(result * thunderScale, float3(0.002f, 0.003f, 0.006f));
+}
+
+// Single crisp bilinear sample over 0.5x swept cirrus + wispy volumetric stratocumulus (radiance.rgb, cloudAlpha)
 half4 sampleCloudsQres(Texture2D<half4> cloudsTex, float2 uv) {
-    int2 cDim = max(metality_tex_size(cloudsTex), int2(1, 1));
-    float2 invDim = float2(1.0f, 1.0f) / float2(cDim);
-    float2 o = invDim * 0.85f;
-    half4 c0 = cloudsTex.Sample(metality_linear_clamp, uv);
-    half4 c1 = cloudsTex.Sample(metality_linear_clamp, uv + float2( o.x,  o.y));
-    half4 c2 = cloudsTex.Sample(metality_linear_clamp, uv + float2(-o.x,  o.y));
-    half4 c3 = cloudsTex.Sample(metality_linear_clamp, uv + float2( o.x, -o.y));
-    half4 c4 = cloudsTex.Sample(metality_linear_clamp, uv + float2(-o.x, -o.y));
-    return c0 * 0.28h + (c1 + c2 + c3 + c4) * 0.18h;
+    return cloudsTex.Sample(metality_linear_clamp, uv);
 }
 
 float3 evalDimensionSky(float3 dir, MetalityFrame f, MeteorEnvFactors env, bool withClouds) {
@@ -731,6 +1049,8 @@ float3 evalDimensionSky(float3 dir, MetalityFrame f, MeteorEnvFactors env, bool 
     }
     float3 sky = evalOverworldSkyBase(dir, f, env, true);
     if (withClouds && meteorFeatureClouds(f)) {
+        CloudTraceResult cir = evalOverworldCirrusClouds(dir, f, env);
+        sky = sky * cir.transmittance + cir.radiance;
         CloudTraceResult c = sampleVolumetricClouds(dir, f, env);
         sky = sky * c.transmittance + c.radiance;
     }
@@ -746,6 +1066,8 @@ float3 evalDimensionSkyFast(float3 dir, MetalityFrame f, MeteorEnvFactors env, b
     }
     float3 sky = evalOverworldSkyBase(dir, f, env, false);
     if (withClouds && meteorFeatureClouds(f)) {
+        CloudTraceResult cir = evalOverworldCirrusClouds(dir, f, env);
+        sky = sky * cir.transmittance + cir.radiance;
         CloudTraceResult c = sampleVolumetricCloudsN(dir, f, env, 6, true);
         sky = sky * c.transmittance + c.radiance;
     }

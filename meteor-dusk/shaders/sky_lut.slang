@@ -39,9 +39,11 @@ SkyLutOut fsSkyLut(float4 pixelPos : SV_Position) {
     float3 sky = evalOverworldSkyBase(d, uFrame, env, false);
 
     float3 reflSky = sky;
-    if (meteorFeatureClouds(uFrame) && d.y >= 0.018f) {
+    if (meteorFeatureClouds(uFrame) && d.y >= 0.015f) {
+        CloudTraceResult cir = evalOverworldCirrusClouds(d, uFrame, env);
+        reflSky = reflSky * cir.transmittance + cir.radiance;
         CloudTraceResult c = sampleVolumetricCloudsN(d, uFrame, env, 6, true);
-        reflSky = sky * c.transmittance + c.radiance;
+        reflSky = reflSky * c.transmittance + c.radiance;
     }
 
     o.viewLut = float4(max(sky, float3(0.0f, 0.0f, 0.0f)), 1.0f);

@@ -354,9 +354,9 @@ float sampleWaterCellHeight(StructuredBuffer<uint> vGrid, int3 cell) {
         return -1.0f;
     }
     uint idx = waterVoxelIdx512(cell);
-    uint b = (vGrid[idx >> 2u] >> ((idx & 3u) * 8u)) & 0xFFu;
-    uint tag = (b >> 4u) & 0xFu;
-    uint sub = b & 0xFu;
+    uint b = metality_voxel_read_byte(vGrid, idx);
+    uint tag = metality_voxel_tag(b);
+    uint sub = metality_voxel_sub(b);
     if (isWaterRetainingVoxel(tag, sub)) {
         return -2.0f;
     }
@@ -364,7 +364,7 @@ float sampleWaterCellHeight(StructuredBuffer<uint> vGrid, int3 cell) {
         int3 cAbove = cell + int3(0, 1, 0);
         if (inWaterVoxelBounds512(cAbove)) {
             uint idxA = waterVoxelIdx512(cAbove);
-            uint tagA = ((vGrid[idxA >> 2u] >> ((idxA & 3u) * 8u)) >> 4u) & 0xFu;
+            uint tagA = metality_voxel_tag(metality_voxel_read_byte(vGrid, idxA));
             if (tagA == 3u) {
                 return 1.0f;
             }
@@ -427,9 +427,9 @@ int classifyWaterFlatNeighbor(StructuredBuffer<uint> vGrid, int3 nc) {
         return 0;
     }
     uint ni = waterVoxelIdx512(nc);
-    uint nb = (vGrid[ni >> 2u] >> ((ni & 3u) * 8u)) & 0xFFu;
-    uint nTag = (nb >> 4u) & 0xFu;
-    uint nSub = nb & 0xFu;
+    uint nb = metality_voxel_read_byte(vGrid, ni);
+    uint nTag = metality_voxel_tag(nb);
+    uint nSub = metality_voxel_sub(nb);
     if ((nTag == 3u && nSub != 8u && nSub != 0u) ||
         (nTag != 3u && !isWaterRetainingVoxel(nTag, nSub))) {
         return 1;
@@ -440,7 +440,7 @@ int classifyWaterFlatNeighbor(StructuredBuffer<uint> vGrid, int3 nc) {
     int3 nca = nc + int3(0, 1, 0);
     if (inWaterVoxelBounds512(nca)) {
         uint nai = waterVoxelIdx512(nca);
-        if ((((vGrid[nai >> 2u] >> ((nai & 3u) * 8u)) >> 4u) & 0xFu) == 3u) {
+        if (metality_voxel_tag(metality_voxel_read_byte(vGrid, nai)) == 3u) {
             return 1;
         }
     }
@@ -503,9 +503,9 @@ WaterDdaHit traceWaterVoxelFine(
 
         if (inWaterVoxelBounds512(cell)) {
             uint idx = waterVoxelIdx512(cell);
-            uint b = (vGrid[idx >> 2u] >> ((idx & 3u) * 8u)) & 0xFFu;
-            uint tag = (b >> 4u) & 0xFu;
-            uint sub = b & 0xFu;
+            uint b = metality_voxel_read_byte(vGrid, idx);
+            uint tag = metality_voxel_tag(b);
+            uint sub = metality_voxel_sub(b);
 
             if (isWaterBlockingVoxel(tag)) {
                 res.blocked = true;
@@ -528,7 +528,7 @@ WaterDdaHit traceWaterVoxelFine(
                 int3 cAbove = cell + int3(0, 1, 0);
                 if (inWaterVoxelBounds512(cAbove)) {
                     uint idxA = waterVoxelIdx512(cAbove);
-                    uint tagA = ((vGrid[idxA >> 2u] >> ((idxA & 3u) * 8u)) >> 4u) & 0xFu;
+                    uint tagA = metality_voxel_tag(metality_voxel_read_byte(vGrid, idxA));
                     aboveIsWater = (tagA == 3u);
                 }
 
@@ -771,7 +771,11 @@ WaterDdaHit traceWaterMacroDda(
     float3 tDeltaM = abs(invDir) * 8.0f;
 
     float curT = 0.0f;
+    int maxMacroIter = clamp(int(ceil((tMax - tMarchStart) * 0.28f)) + 3, 2, 40);
     for (int mi = 0; mi < 40; ++mi) {
+        if (mi >= maxMacroIter) {
+            break;
+        }
         float tMacroEntry = tMarchStart + curT;
         if (tMacroEntry >= tMax) {
             break;
@@ -780,8 +784,7 @@ WaterDdaHit traceWaterMacroDda(
 
         if (mCell.x >= 0 && mCell.x < 64 && mCell.y >= 0 && mCell.y < 16 && mCell.z >= 0 && mCell.z < 64) {
             uint bitIdx = uint((mCell.y * 64 + mCell.z) * 64 + mCell.x);
-            uint macroWord = vGrid[8388608u + (bitIdx >> 5u)];
-            if ((macroWord & (1u << (bitIdx & 31u))) != 0u) {
+            if (metality_voxel_macro_water_bit(vGrid, bitIdx)) {
                 WaterDdaHit fine = traceWaterVoxelFine(
                     vGrid,
                     vOrg,
@@ -790,7 +793,7 @@ WaterDdaHit traceWaterMacroDda(
                     max(tMacroEntry - 0.002f, tMarchStart),
                     min(tMacroExit + 0.002f, tMax),
                     tMax,
-                    28
+                    22
                 );
                 if (fine.hit || fine.blocked) {
                     return fine;

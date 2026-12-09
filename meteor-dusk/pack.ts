@@ -8,21 +8,20 @@ import {
 } from "../../sdk/src/index";
 
 /**
- * Meteor Dusk v0.1.0-beta.1 — High-Performance Non-Ray-Tracing Apple Silicon Edition
- * Full Meteor aesthetic powered purely by 2-Cascade Texel-Snapped PCSS Shadow Maps,
- * Screen-Space Contact Shadows (SSCS), Multi-Horizon GTAO + SSGI Color Bounce,
- * Hierarchical Binary-Refined SSR, Deferred Clustered Point Lights, 3D Volumetric Sky & Water.
+ * Meteor Dusk — Ultra-Fast Stylized Apple Silicon Raster Pipeline (11 Passes, Zero Voxel Raytracing)
+ * Lush Meteor atmosphere with Hardware CSM Shadows, L2 Heightmap Sky Openness, Fast 4-Tap Guarded
+ * Radial Point Lights, 2-Tap Depth AO, 1-Pass Edge-Aware Blur, Fast SSR, Clouds, Godrays & Water.
  */
-defineOption("BLOOM_STRENGTH", 0.78, [0.25, 0.50, 0.78, 1.05, 1.40], true, "PostProcessing");
-defineOption("BLOOM_THRESHOLD", 1.35, [0.85, 1.10, 1.35, 1.65, 2.0], true, "PostProcessing");
-defineOption("EXPOSURE", 0.86, [0.70, 0.80, 0.86, 1.00, 1.20], true, "ColorGrading");
-defineOption("CONTRAST", 1.12, [0.95, 1.05, 1.12, 1.20, 1.32], true, "ColorGrading");
-defineOption("SATURATION", 1.16, [0.90, 1.02, 1.16, 1.28, 1.40], true, "ColorGrading");
-defineOption("HIGHLIGHT_BOOST", 1.12, [0.90, 1.02, 1.12, 1.22, 1.40], true, "Lighting");
-defineOption("SHADOW_DEPTH", 1.02, [0.80, 0.92, 1.02, 1.15, 1.35], true, "Lighting");
-defineOption("EMISSIVE_INTENSITY", 1.12, [0.65, 0.85, 1.12, 1.40, 1.80], true, "Lighting");
-defineOption("ATMOS_HAZE", 0.65, [0.20, 0.45, 0.65, 0.90, 1.25], true, "Atmosphere");
-defineOption("GODRAY_STRENGTH", 0.95, [0.0, 0.5, 0.95, 1.25, 1.6], true, "Atmosphere");
+defineOption("BLOOM_STRENGTH", 0.88, [0.25, 0.50, 0.88, 1.10, 1.35], true, "PostProcessing");
+defineOption("BLOOM_THRESHOLD", 1.28, [1.00, 1.15, 1.28, 1.50, 1.85], true, "PostProcessing");
+defineOption("EXPOSURE", 0.90, [0.70, 0.82, 0.90, 1.00, 1.15], true, "ColorGrading");
+defineOption("CONTRAST", 1.04, [0.88, 0.96, 1.04, 1.12, 1.24], true, "ColorGrading");
+defineOption("SATURATION", 1.03, [0.85, 0.95, 1.03, 1.10, 1.24], true, "ColorGrading");
+defineOption("HIGHLIGHT_BOOST", 1.05, [0.85, 0.96, 1.05, 1.15, 1.30], true, "Lighting");
+defineOption("SHADOW_DEPTH", 0.94, [0.82, 0.90, 0.94, 1.02, 1.15], true, "Lighting");
+defineOption("EMISSIVE_INTENSITY", 1.22, [0.65, 0.95, 1.22, 1.45, 1.85], true, "Lighting");
+defineOption("ATMOS_HAZE", 0.74, [0.25, 0.55, 0.74, 1.00, 1.35], true, "Atmosphere");
+defineOption("GODRAY_STRENGTH", 0.95, [0.0, 0.65, 0.95, 1.20, 1.55], true, "Atmosphere");
 defineOption("WATER_CLARITY", 1.0, [0.5, 0.8, 1.0, 1.3, 1.6], true, "Water");
 defineOption("WATER_WAVE_HEIGHT", 1.15, [0.4, 0.8, 1.15, 1.5, 2.0], true, "Water");
 defineOption("WATER_RIPPLE_STRENGTH", 1.15, [0.0, 0.6, 1.15, 1.5, 2.0], true, "Water");
@@ -40,14 +39,14 @@ defineOption("ENABLE_PBR_RAIN", true, [false, true], false, "Performance");
 
 defineProfile("LOW", {
   BLOOM_STRENGTH: "0.0",
-  BLOOM_THRESHOLD: "1.45",
-  EXPOSURE: "0.90",
-  CONTRAST: "1.08",
-  SATURATION: "1.10",
-  HIGHLIGHT_BOOST: "1.05",
-  SHADOW_DEPTH: "0.95",
+  BLOOM_THRESHOLD: "1.70",
+  EXPOSURE: "0.94",
+  CONTRAST: "1.00",
+  SATURATION: "1.02",
+  HIGHLIGHT_BOOST: "1.00",
+  SHADOW_DEPTH: "0.94",
   EMISSIVE_INTENSITY: "1.05",
-  ATMOS_HAZE: "0.45",
+  ATMOS_HAZE: "0.52",
   GODRAY_STRENGTH: "0.0",
   WATER_CLARITY: "0.90",
   WATER_WAVE_HEIGHT: "0.80",
@@ -66,16 +65,16 @@ defineProfile("LOW", {
 });
 
 defineProfile("MEDIUM", {
-  BLOOM_STRENGTH: "0.68",
-  BLOOM_THRESHOLD: "1.35",
-  EXPOSURE: "0.88",
-  CONTRAST: "1.10",
-  SATURATION: "1.14",
-  HIGHLIGHT_BOOST: "1.10",
-  SHADOW_DEPTH: "1.00",
+  BLOOM_STRENGTH: "0.75",
+  BLOOM_THRESHOLD: "1.62",
+  EXPOSURE: "0.94",
+  CONTRAST: "1.03",
+  SATURATION: "1.06",
+  HIGHLIGHT_BOOST: "1.00",
+  SHADOW_DEPTH: "0.95",
   EMISSIVE_INTENSITY: "1.12",
-  ATMOS_HAZE: "0.60",
-  GODRAY_STRENGTH: "0.80",
+  ATMOS_HAZE: "0.70",
+  GODRAY_STRENGTH: "0.85",
   WATER_CLARITY: "1.00",
   WATER_WAVE_HEIGHT: "1.05",
   WATER_RIPPLE_STRENGTH: "1.00",
@@ -93,16 +92,16 @@ defineProfile("MEDIUM", {
 });
 
 defineProfile("HIGH", {
-  BLOOM_STRENGTH: "0.82",
-  BLOOM_THRESHOLD: "1.32",
+  BLOOM_STRENGTH: "0.88",
+  BLOOM_THRESHOLD: "1.26",
   EXPOSURE: "0.90",
-  CONTRAST: "1.12",
-  SATURATION: "1.18",
-  HIGHLIGHT_BOOST: "1.12",
-  SHADOW_DEPTH: "1.02",
-  EMISSIVE_INTENSITY: "1.16",
-  ATMOS_HAZE: "0.65",
-  GODRAY_STRENGTH: "1.00",
+  CONTRAST: "1.04",
+  SATURATION: "1.03",
+  HIGHLIGHT_BOOST: "1.05",
+  SHADOW_DEPTH: "0.94",
+  EMISSIVE_INTENSITY: "1.22",
+  ATMOS_HAZE: "0.74",
+  GODRAY_STRENGTH: "0.98",
   WATER_CLARITY: "1.15",
   WATER_WAVE_HEIGHT: "1.25",
   WATER_RIPPLE_STRENGTH: "1.20",
@@ -121,15 +120,15 @@ defineProfile("HIGH", {
 
 defineProfile("ULTRA", {
   BLOOM_STRENGTH: "0.92",
-  BLOOM_THRESHOLD: "1.28",
-  EXPOSURE: "0.92",
-  CONTRAST: "1.14",
-  SATURATION: "1.20",
-  HIGHLIGHT_BOOST: "1.16",
-  SHADOW_DEPTH: "1.04",
-  EMISSIVE_INTENSITY: "1.22",
-  ATMOS_HAZE: "0.70",
-  GODRAY_STRENGTH: "1.15",
+  BLOOM_THRESHOLD: "1.24",
+  EXPOSURE: "0.90",
+  CONTRAST: "1.05",
+  SATURATION: "1.05",
+  HIGHLIGHT_BOOST: "1.06",
+  SHADOW_DEPTH: "0.95",
+  EMISSIVE_INTENSITY: "1.26",
+  ATMOS_HAZE: "0.78",
+  GODRAY_STRENGTH: "1.08",
   WATER_CLARITY: "1.30",
   WATER_WAVE_HEIGHT: "1.35",
   WATER_RIPPLE_STRENGTH: "1.30",
@@ -151,7 +150,7 @@ export function configureRenderer(config: RendererConfig): void {
   config.ambientOcclusionLevel = 1.0;
 
   config.shadow.enabled = true;
-  config.shadow.resolution = 1536;
+  config.shadow.resolution = 1280;
   config.shadow.cascades = 2;
   config.shadow.gpuDrivenCulling = true;
 
@@ -178,20 +177,13 @@ export function configurePipeline(pipeline: PipelineConfig): void {
   const cloudsQres = pipeline
     .createTexture("clouds_qres")
     .format(Format.RGBA16F)
-    .scale(0.25)
+    .scale(0.5)
     .storage(StorageHint.Persistent)
     .build();
 
   const duskLightingRaw = pipeline
     .createTexture("dusk_lighting_raw")
     .format(Format.RGBA16F)
-    .scale(0.5)
-    .storage(StorageHint.Persistent)
-    .build();
-
-  const duskSunRaw = pipeline
-    .createTexture("dusk_sun_raw")
-    .format(Format.RG11B10F)
     .scale(0.5)
     .storage(StorageHint.Persistent)
     .build();
@@ -203,30 +195,9 @@ export function configurePipeline(pipeline: PipelineConfig): void {
     .storage(StorageHint.Persistent)
     .build();
 
-  const duskLightingStep1 = pipeline
-    .createTexture("dusk_lighting_step1")
-    .format(Format.RGBA16F)
-    .scale(0.5)
-    .storage(StorageHint.Persistent)
-    .build();
-
-  const duskSunStep1 = pipeline
-    .createTexture("dusk_sun_step1")
-    .format(Format.RG11B10F)
-    .scale(0.5)
-    .storage(StorageHint.Persistent)
-    .build();
-
   const duskLightingFiltered = pipeline
     .createTexture("dusk_lighting_filtered")
     .format(Format.RGBA16F)
-    .scale(0.5)
-    .storage(StorageHint.Persistent)
-    .build();
-
-  const duskSunFiltered = pipeline
-    .createTexture("dusk_sun_filtered")
-    .format(Format.RG11B10F)
     .scale(0.5)
     .storage(StorageHint.Persistent)
     .build();
@@ -269,7 +240,7 @@ export function configurePipeline(pipeline: PipelineConfig): void {
   const bloom32 = pipeline
     .createTexture("dusk_bloom_32")
     .format(Format.RG11B10F)
-    .scale(0.03125)
+    .scale(0.0625)
     .storage(StorageHint.Persistent)
     .build();
 
@@ -302,30 +273,22 @@ export function configurePipeline(pipeline: PipelineConfig): void {
       shader: "shaders/dusk_shadow_ssgi.slang",
       entry: "fsDuskShadowSsgi",
       reads: [pipeline.builtinSceneColor, pipeline.mainDepthTex, pipeline.builtinShadowMap],
-      writes: [duskLightingRaw, duskSunRaw, duskHalfGbuf],
+      writes: [duskLightingRaw, duskHalfGbuf],
       samplesNeighbors: true,
     })
     .fullscreenPass({
       name: "meteor_dusk_lighting_blur",
       shader: "shaders/dusk_lighting_blur.slang",
       entry: "fsDuskLightingBlur",
-      reads: [duskLightingRaw, duskSunRaw, duskHalfGbuf],
-      writes: [duskLightingStep1, duskSunStep1],
-      samplesNeighbors: true,
-    })
-    .fullscreenPass({
-      name: "meteor_dusk_lighting_blur_2",
-      shader: "shaders/dusk_lighting_blur_2.slang",
-      entry: "fsDuskLightingBlur2",
-      reads: [duskLightingStep1, duskSunStep1, duskHalfGbuf],
-      writes: [duskLightingFiltered, duskSunFiltered],
+      reads: [duskLightingRaw, duskHalfGbuf],
+      writes: [duskLightingFiltered],
       samplesNeighbors: true,
     })
     .fullscreenPass({
       name: "meteor_dusk_ssr",
       shader: "shaders/dusk_ssr.slang",
       entry: "fsDuskSsr",
-      reads: [pipeline.builtinSceneColor, pipeline.mainDepthTex, duskLightingFiltered, duskSunFiltered, skyReflLut],
+      reads: [pipeline.builtinSceneColor, pipeline.mainDepthTex, duskLightingFiltered, duskHalfGbuf, skyReflLut],
       writes: [duskReflRaw],
       samplesNeighbors: true,
     })
@@ -333,7 +296,20 @@ export function configurePipeline(pipeline: PipelineConfig): void {
       name: "meteor_dusk_world_composite",
       shader: "shaders/dusk_world_composite.slang",
       entry: "fsDuskWorldComposite",
-      reads: [pipeline.builtinSceneColor, pipeline.mainDepthTex, duskLightingFiltered, duskSunFiltered, duskReflRaw, skyViewLut, skyReflLut, cloudsQres],
+      reads: [
+        pipeline.builtinSceneColor,
+        pipeline.mainDepthTex,
+        duskLightingFiltered,
+        duskReflRaw,
+        skyViewLut,
+        skyReflLut,
+        cloudsQres,
+        pipeline.builtinShadowMap,
+        duskHalfGbuf,
+        pipeline.hasCapability("entityShadowMap")
+          ? pipeline.builtinEntityShadowMap
+          : pipeline.builtinShadowMap,
+      ],
       writes: [hdrLit],
     });
 
@@ -354,7 +330,7 @@ export function configurePipeline(pipeline: PipelineConfig): void {
       name: "meteor_bloom_down_half",
       shader: "shaders/bloom_downsample.slang",
       entry: "fsBloomDownsample",
-      reads: [hdrLit],
+      reads: [hdrLit, pipeline.mainDepthTex],
       writes: [bloomHalf],
       samplesNeighbors: true,
     })

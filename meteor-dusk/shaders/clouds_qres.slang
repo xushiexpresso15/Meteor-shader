@@ -1,4 +1,4 @@
-// Meteor Shader Shared Pass — Quarter-Res Volumetric Clouds (RGBA16F: rgb=radiance, a=cloudAlpha=1-cloudTrans)
+// Meteor Shader Shared Pass — 0.5x Swept Cirrus + Sculpted Volumetric Cumulus (RGBA16F: rgb=radiance, a=cloudAlpha)
 module meteor_clouds_qres;
 import metality;
 
@@ -20,16 +20,16 @@ float4 fsCloudsQres(float4 pixelPos : SV_Position) : SV_Target0 {
         return float4(0.0f, 0.0f, 0.0f, 0.0f);
     }
 
-    // Dilated 5-tap sky mask (+/-4 full-res px) so the 5-tap tent upsample never bleeds black halos along silhouettes
+    // Dilated 5-tap sky mask (+/-2 full-res px) matched cleanly to 0.5x texels so silhouettes never bleed black halos
     int2 dDim = max(metality_tex_size(sceneDepthTex), int2(1, 1));
     int2 maxD = dDim - int2(1, 1);
     int2 cpx = snapDepthCoord(dDim, uv);
     bool anySky = isSkyDepth(sceneDepthTex.Load(int3(cpx, 0)).r);
     if (!anySky) {
-        int2 p0 = clamp(cpx + int2(-4, -4), int2(0, 0), maxD);
-        int2 p1 = clamp(cpx + int2( 4, -4), int2(0, 0), maxD);
-        int2 p2 = clamp(cpx + int2(-4,  4), int2(0, 0), maxD);
-        int2 p3 = clamp(cpx + int2( 4,  4), int2(0, 0), maxD);
+        int2 p0 = clamp(cpx + int2(-2, -2), int2(0, 0), maxD);
+        int2 p1 = clamp(cpx + int2( 2, -2), int2(0, 0), maxD);
+        int2 p2 = clamp(cpx + int2(-2,  2), int2(0, 0), maxD);
+        int2 p3 = clamp(cpx + int2( 2,  2), int2(0, 0), maxD);
         anySky = isSkyDepth(sceneDepthTex.Load(int3(p0, 0)).r)
               || isSkyDepth(sceneDepthTex.Load(int3(p1, 0)).r)
               || isSkyDepth(sceneDepthTex.Load(int3(p2, 0)).r)
@@ -41,8 +41,15 @@ float4 fsCloudsQres(float4 pixelPos : SV_Position) : SV_Target0 {
 
     MeteorEnvFactors env = analyzeMeteorEnv(uFrame);
     uint tier = meteorShadowTier(uFrame);
-    int steps = (tier >= 3u) ? 10 : ((tier >= 2u) ? 8 : 6);
-    CloudTraceResult c = sampleVolumetricCloudsNAt(rayDir, pixelPos.xy, uFrame, env, steps, tier < 3u);
-    float cloudAlpha = saturate(1.0f - c.transmittance);
-    return float4(max(c.radiance, float3(0.0f, 0.0f, 0.0f)), cloudAlpha);
+    int steps = (tier >= 3u) ? 6 : 5;
+    CloudTraceResult cum = sampleVolumetricCloudsNAt(rayDir, pixelPos.xy, uFrame, env, steps, tier < 3u);
+    CloudTraceResult cir;
+    cir.radiance = float3(0.0f, 0.0f, 0.0f);
+    cir.transmittance = 1.0f;
+    if (cum.transmittance > 0.05f) {
+        cir = evalOverworldCirrusClouds(rayDir, uFrame, env);
+    }
+    float3 combRad = cir.radiance * cum.transmittance + cum.radiance;
+    float combTrans = cir.transmittance * cum.transmittance;
+    return float4(max(combRad, float3(0.0f, 0.0f, 0.0f)), saturate(1.0f - combTrans));
 }
